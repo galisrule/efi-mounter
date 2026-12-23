@@ -17,7 +17,7 @@
 set -e
 
 MODE="${1:-install}"
-VERSION=21
+VERSION=22
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/EFIMounter.swift"
@@ -26,7 +26,7 @@ ICON="$HERE/EFIMounterIcon.icns"
 DEST="$HOME/Applications/EFI Mounter.app"
 OLD27="$HOME/Applications/EFI Mounter 27.app"
 STAMP=$(date +%Y%m%d-%H%M%S)
-EXPECT="b8df13c93feb3ec73055c3cad836fa92a6879e07fa23a88ea7763f43bc543a7e"
+EXPECT="9c88330172caf6d2eb629182d9d407dc4b35bec35addf6609adbe25df8d52330"
 
 RELEASE_ZIP="$HOME/Desktop/EFI-Mounter-$VERSION-for-Intel-and-Apple-silicon.zip"
 if [ "$MODE" = "--release" ] && [ -e "$RELEASE_ZIP" ]; then
@@ -109,8 +109,8 @@ cat <<'PLIST1'
   <key>CFBundleIdentifier</key><string>local.efimounter27</string>
   <key>CFBundleExecutable</key><string>EFIMounter</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>21</string>
-  <key>CFBundleShortVersionString</key><string>21.0</string>
+  <key>CFBundleVersion</key><string>22</string>
+  <key>CFBundleShortVersionString</key><string>22.0</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
@@ -137,7 +137,7 @@ if [ "$MODE" = "--release" ]; then
   mv "$APP" "$STAGE/EFI Mounter.app"
   cp "$HERE/READ-ME-FIRST.txt" "$STAGE/READ ME FIRST.txt"
   (cd "$BUILD/stage" && ditto -c -k --keepParent "EFI Mounter" "$RELEASE_ZIP")
-  rm -r "$BUILD"
+  chmod -R u+w "$BUILD"; rm -rf "$BUILD"
   echo "Made: $RELEASE_ZIP"
   shasum -a 256 "$RELEASE_ZIP"
   echo "Architectures in the app:$ARCHS"
@@ -159,6 +159,6 @@ if [ -e "$DEST" ]; then
   echo "Old version moved to: $HOME/EFI Mounter previous $STAMP.app"
 fi
 mv "$APP" "$DEST"
-rm -r "$BUILD"
+chmod -R u+w "$BUILD"; rm -rf "$BUILD"
 echo "Built: $DEST"
 echo "Open it with:  open \"$DEST\""
