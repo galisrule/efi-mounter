@@ -1,0 +1,35 @@
+EFI MOUNTER - READ ME FIRST
+===========================
+
+EFI Mounter is a small menu-bar app that mounts the hidden EFI partition of a drive, so you can open
+and edit it in Finder (OpenCore or Clover config.plist, kexts and so on).
+
+Works on: macOS 12 or newer, Intel and Apple silicon Macs.
+Needs:    Python 3 (python.org, Homebrew, or Apple's Command Line Tools) - the mount helper uses it.
+
+INSTALL
+  1. Unzip. Drag "EFI Mounter.app" into your Applications folder.
+  2. Open it. The first time, macOS will refuse and say it cannot check the app for malware.
+     That is because this is an independent app that is not notarized by Apple. To allow it:
+       a) Click Done on the warning, then open System Settings > Privacy & Security,
+          scroll down to the message about "EFI Mounter" and click "Open Anyway". Confirm with your password.
+       or
+       b) In Terminal:   xattr -dr com.apple.quarantine "/Applications/EFI Mounter.app"
+          and then open the app again.
+  3. A drive icon appears in the menu bar. Left-click it for the main panel, right-click it for
+     Refresh Disks, Preferences and Exit.
+
+USING IT
+  - Click Mount (or double-click a drive) to mount its EFI partition and open it in Finder.
+  - Mounting asks for your Mac's administrator password. Settings > Security can keep it in your own
+    login Keychain instead. The app never sends it anywhere and never shows it in a log.
+  - The app does not change, format or erase anything unless you edit files in a mounted EFI yourself.
+  - "msdos extension off (EFI fix)" (in the ... menu or Settings > Security) is only for Macs where mounting
+    says "Resource busy". Most Macs do not need it.
+
+UNINSTALL
+  Quit the app (power button in the panel), then drag EFI Mounter.app to the Trash.
+  If you turned on "Start at login", turn it off in Settings first.
+
+Only download this from the person who gave it to you, and ask them for the checksum of the zip
+so you can check it:   shasum -a 256 <the zip file>
