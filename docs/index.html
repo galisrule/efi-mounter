@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EFI Mounter</title>
+<meta name="claude:search" content="Download and install page for EFI Mounter, a small Mac menu-bar app that mounts a drive's hidden EFI partition so you can open it in Finder. Has a download button, a checksum to verify the file, install steps for Intel and Apple silicon Macs, and what to do when macOS blocks an unnotarized app. Looks like a plain software download page.">
+<style>
+/* layout idea: one calm column, download first, then the steps in the order a person does them */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#5a6370; --line:#dde1e7;
+  --accent:#1769e0; --accent-ink:#ffffff; --warn-bg:#fff4e0; --warn-line:#f0c987; --code-bg:#eef1f5;
+  --display:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171c; --panel:#1c2027; --ink:#eceff4; --muted:#9aa4b2; --line:#2c323c;
+    --accent:#5b9cff; --accent-ink:#0b1220; --warn-bg:#2c2412; --warn-line:#6b5420; --code-bg:#252a33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171c; --panel:#1c2027; --ink:#eceff4; --muted:#9aa4b2; --line:#2c323c;
+  --accent:#5b9cff; --accent-ink:#0b1220; --warn-bg:#2c2412; --warn-line:#6b5420; --code-bg:#252a33;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55;font-size:16px}
+main{max-width:720px;margin:0 auto;padding:40px 18px 72px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-size:2.2rem;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.25rem;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 10px}
+.lede{color:var(--muted);font-size:1.08rem;max-width:60ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.facts li{font-size:.85rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);font-weight:650;text-decoration:none;border-radius:10px;padding:12px 20px;width:max-content;font-size:1.02rem}
+.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:hover{filter:brightness(1.08)}
+code,.sum{font-family:var(--mono);font-size:.86rem}
+code{background:var(--code-bg);border-radius:6px;padding:1px 6px}
+.sum{display:block;background:var(--code-bg);border-radius:8px;padding:10px 12px;word-break:break-all;margin:8px 0}
+.cmd{display:block;background:var(--code-bg);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:.86rem;overflow-x:auto;white-space:pre;margin:8px 0}
+button.copy{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+ol.steps{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:10px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;padding:18px 20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cols>div{min-width:0}
+@media (max-width:560px){.cols{grid-template-columns:1fr}h1{font-size:1.8rem}}
+ul.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
+.small{font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+
+<section class="hero" aria-labelledby="top">
+  <h1 id="top">EFI Mounter</h1>
+  <p class="lede">A small menu-bar app that mounts the hidden EFI partition of a drive, so you can open it in Finder and edit your OpenCore or Clover config.plist, kexts and drivers.</p>
+  <a class="btn" id="dl" href="https://drive.google.com/file/d/1Si4g_YicTxQ1KUZzZ-jju4sAJWj1V0W1/view?usp=sharing">Download for Mac</a>
+  <ul class="facts">
+    <li>Version 21</li>
+    <li>Intel and Apple silicon, one app</li>
+    <li>macOS 12 or newer</li>
+    <li>About 2 MB, opens from Google Drive</li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="check">
+  <h2 id="check">Check your download</h2>
+  <p>After downloading, compare the file's checksum with this one. If they differ, do not open the app.</p>
+  <span class="sum" id="sum">4152346c55eef142df26c2b25966c8be1c98096f58fab36eaf0266698d5a5624</span>
+  <button class="copy" id="copy" type="button">Copy checksum</button>
+  <p class="small" style="margin-top:12px">In Terminal, from the folder that holds the zip:</p>
+  <span class="cmd">shasum -a 256 EFI-Mounter-21-for-Intel-and-Apple-silicon.zip</span>
+</section>
+
+<section class="card" aria-labelledby="install">
+  <h2 id="install">Install</h2>
+  <ol class="steps">
+    <li>Click <strong>Download for Mac</strong>. In Google Drive, use the download arrow at the top right. If Drive says it can't scan the file for viruses, choose <strong>Download anyway</strong>.</li>
+    <li>Open the zip and drag <strong>EFI Mounter.app</strong> into your <strong>Applications</strong> folder.</li>
+    <li>Open it. macOS will probably block it the first time. That is expected, and the next section shows how to allow it.</li>
+    <li>A drive icon appears in the menu bar. Left-click it for the main panel. Right-click it for Refresh Disks, Preferences and Exit.</li>
+  </ol>
+</section>
+
+<section class="warn" aria-labelledby="blocked">
+  <h2 id="blocked">If macOS says it cannot check the app</h2>
+  <p>EFI Mounter is an independent app and is not notarized by Apple, so macOS asks you to confirm it once. Pick one way:</p>
+  <div class="cols">
+    <div>
+      <strong>macOS 15 and later</strong>
+      <p class="small">Open it once and click Done. Then go to System Settings, Privacy &amp; Security, scroll down to the message about EFI Mounter and click <strong>Open Anyway</strong>. Confirm with your password.</p>
+    </div>
+    <div>
+      <strong>macOS 12 to 14</strong>
+      <p class="small">Control-click the app, choose <strong>Open</strong>, then click <strong>Open</strong> again in the window that appears.</p>
+    </div>
+  </div>
+  <p style="margin-top:6px">Or, on any version, run this in Terminal and then open the app normally:</p>
+  <span class="cmd">xattr -dr com.apple.quarantine "/Applications/EFI Mounter.app"</span>
+</section>
+
+<section class="card" aria-labelledby="use">
+  <h2 id="use">Using it</h2>
+  <ul class="tight">
+    <li>Click <strong>Mount</strong>, or double-click a drive, to mount its EFI partition and open it in Finder.</li>
+    <li>Mounting asks for your Mac's administrator password. In Settings, Security, you can keep it in your own login Keychain instead. The app never sends it anywhere.</li>
+    <li>The sun and moon switch in the panel changes between light and dark.</li>
+    <li>Settings has launch at login, which drives to show, notifications, a hotkey (Command, Option, E) and auto-mount for external disks.</li>
+    <li>If mounting ever says <em>Resource busy</em>, turn on <em>msdos extension off (EFI fix)</em> in the three-dots menu at the bottom left of the panel, then restart the Mac. Most Macs never need this.</li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="needs">
+  <h2 id="needs">What you need</h2>
+  <ul class="tight">
+    <li>A Mac running macOS 12 or newer, Intel or Apple silicon.</li>
+    <li>Python 3. If you don't have it, install it from python.org, or run <code>xcode-select --install</code> in Terminal.</li>
+  </ul>
+  <p class="small" style="margin-top:12px">So far it has been tested on an Intel Mac. The Apple silicon half is built in but has had less testing, so tell the person who sent you this if something looks wrong.</p>
+</section>
+
+<section class="card" aria-labelledby="safe">
+  <h2 id="safe">Please read before you edit anything</h2>
+  <p>EFI Mounter only mounts and unmounts. It never formats or erases a drive. But the files inside an EFI partition decide whether a Mac, or a Hackintosh, can start up. Copy the EFI folder somewhere safe before you change it.</p>
+</section>
+
+<section class="card" aria-labelledby="source">
+  <h2 id="source">Source code</h2>
+  <p>EFI Mounter is open source. The code, build instructions and notes are on <a href="https://github.com/galisrule/efi-mounter">GitHub</a>. If you would rather build the app yourself than download it, follow the steps there. A build made on your own Mac does not show the macOS warning.</p>
+</section>
+
+<section class="card" aria-labelledby="remove">
+  <h2 id="remove">Uninstall</h2>
+  <p>Quit the app with the power button in the panel, then drag EFI Mounter.app to the Trash. If you turned on launch at login, switch it off in Settings first.</p>
+</section>
+
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('copy'), sum=document.getElementById('sum');
+  btn.addEventListener('click',function(){
+    var done=function(t){btn.textContent=t;setTimeout(function(){btn.textContent='Copy checksum'},1800)};
+    try{
+      navigator.clipboard.writeText(sum.textContent.trim()).then(function(){done('Copied')},function(){selectIt()});
+    }catch(e){selectIt()}
+    function selectIt(){
+      var r=document.createRange();r.selectNodeContents(sum);
+      var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+      done('Selected, press Command C');
+    }
+  });
+})();
+</script>
+</body>
+</html>

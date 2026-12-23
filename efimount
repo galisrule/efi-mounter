@@ -1,0 +1,219 @@
+#!/usr/local/bin/python3
+"""efimount - mount and unmount EFI System Partitions on macOS 27.
+
+Why this exists: on this machine `diskutil mount` sends FAT volumes through
+Apple's FSKit path, and the kernel mount call there never returns. The older
+kernel FAT driver (`mount -t msdos`) works, so this tool uses that instead.
+
+Usage:
+    efimount list
+    efimount mount   diskNsM [--ro] [-y]
+    efimount unmount diskNsM
+
+Rules it follows:
+  * Only partitions whose content type is EFI are ever touched.
+  * Mounting asks you to confirm the device first (skip with -y).
+  * Unmounting never forces; if the volume is busy it says so and stops.
+  * It never formats, erases or writes any file on the partition itself.
+"""
+import os
+import plistlib
+import re
+import subprocess
+import sys
+
+DISKUTIL = "/usr/sbin/diskutil"
+MOUNT = "/sbin/mount"
+UMOUNT = "/sbin/umount"
+ESP_GUID = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
+IDENT_RE = re.compile(r"^disk\d+s\d+$")
+TIMEOUT = 60
+
+
+def run(cmd):
+    """Run a command, return (code, stdout, stderr). Never raises on failure."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return 124, b"", b"timed out after %d seconds" % TIMEOUT
+    return r.returncode, r.stdout, r.stderr
+
+
+def plist_of(cmd):
+    code, out, _ = run(cmd)
+    if code != 0 or not out:
+        return None
+    try:
+        return plistlib.loads(out)
+    except Exception:
+        return None
+
+
+def is_efi(info):
+    return info is not None and info.get("Content") in ("EFI", ESP_GUID)
+
+
+def human(n):
+    return "%.1f MB" % (n / 1e6) if n < 1e9 else "%.1f GB" % (n / 1e9)
+
+
+def efi_partitions():
+    """Yield (ident, size, parent_ident, mount_point) for every EFI partition."""
+    data = plist_of([DISKUTIL, "list", "-plist", "physical"])
+    if not data:
+        return
+    for disk in data.get("AllDisksAndPartitions", []):
+        for part in disk.get("Partitions", []):
+            if part.get("Content") in ("EFI", ESP_GUID):
+                yield (part["DeviceIdentifier"], part.get("Size", 0),
+                       disk["DeviceIdentifier"], part.get("MountPoint") or "")
+
+
+def media_name(whole):
+    info = plist_of([DISKUTIL, "info", "-plist", whole])
+    return (info or {}).get("MediaName") or "unknown"
+
+
+def cmd_list():
+    rows = list(efi_partitions())
+    if not rows:
+        print("No EFI partitions found.")
+        return 1
+    print("%-10s %-9s %-28s %s" % ("PARTITION", "SIZE", "DISK", "MOUNTED AT"))
+    for ident, size, parent, mp in rows:
+        print("%-10s %-9s %-28s %s" % (ident, human(size), media_name(parent), mp or "-"))
+    return 0
+
+
+def need_root(extra=()):
+    """Re-run this same command under sudo if we are not root.
+
+    `extra` is appended to the arguments (used to pass -y after the user has
+    already confirmed, so the confirmation is not asked a second time)."""
+    if os.geteuid() != 0:
+        args = sys.argv[1:] + [a for a in extra if a not in sys.argv[1:]]
+        os.execvp("sudo", ["sudo", sys.executable, os.path.abspath(__file__)] + args)
+
+
+def usable(path):
+    """A mount point is usable if it does not exist, or is an empty folder
+    that nothing is mounted on (a leftover from a failed mount)."""
+    if not os.path.exists(path):
+        return True
+    try:
+        return os.path.isdir(path) and not os.path.ismount(path) and not os.listdir(path)
+    except OSError:
+        return False
+
+
+def pick_mount_point():
+    base = "/Volumes/EFI"
+    if usable(base):
+        return base
+    n = 1
+    while not usable("%s %d" % (base, n)):
+        n += 1
+    return "%s %d" % (base, n)
+
+
+def valid_ident(ident):
+    if not IDENT_RE.match(ident or ""):
+        print("'%s' is not a partition name like disk3s1." % ident)
+        return False
+    return True
+
+
+def cmd_mount(ident, readonly, assume_yes):
+    if not valid_ident(ident):
+        return 2
+    info = plist_of([DISKUTIL, "info", "-plist", ident])
+    if info is None:
+        print("%s: no such partition." % ident)
+        return 1
+    if not is_efi(info):
+        print("%s is not an EFI partition (content type: %s). Refusing." %
+              (ident, info.get("Content")))
+        return 1
+    if info.get("MountPoint"):
+        print("%s is already mounted at %s" % (ident, info["MountPoint"]))
+        return 0
+    parent = info.get("ParentWholeDisk") or re.sub(r"s\d+$", "", ident)
+    mode = "READ-ONLY" if readonly else "READ-WRITE"
+    print("About to mount EFI partition %s (%s) on '%s' (%s), %s." %
+          (ident, human(info.get("Size", 0)), media_name(parent), parent, mode))
+    if not assume_yes:
+        if input("Type yes to continue: ").strip().lower() != "yes":
+            print("Cancelled. Nothing was changed.")
+            return 1
+    need_root(extra=("-y",))
+    mp = pick_mount_point()
+    created = not os.path.exists(mp)
+    if created:
+        os.mkdir(mp, 0o755)
+    opts = "noowners" + (",rdonly" if readonly else "")
+    code, out, err = run([MOUNT, "-t", "msdos", "-o", opts, "/dev/" + ident, mp])
+    if code != 0:
+        if created:
+            try:
+                os.rmdir(mp)
+            except OSError:
+                pass
+        sys.stderr.write((err or out).decode(errors="replace"))
+        print("Mount failed (exit %d). Nothing was changed." % code)
+        return 1
+    print("Mounted %s at %s (%s)." % (ident, mp, mode.lower()))
+    return 0
+
+
+def cmd_unmount(ident):
+    if not valid_ident(ident):
+        return 2
+    info = plist_of([DISKUTIL, "info", "-plist", ident])
+    if info is None:
+        print("%s: no such partition." % ident)
+        return 1
+    if not is_efi(info):
+        print("%s is not an EFI partition. Refusing." % ident)
+        return 1
+    mp = info.get("MountPoint")
+    if not mp:
+        print("%s is not mounted." % ident)
+        return 0
+    need_root()
+    code, out, err = run([UMOUNT, mp])
+    if code != 0:
+        sys.stderr.write((err or out).decode(errors="replace"))
+        print("Could not unmount %s (it may be in use). Nothing was forced." % mp)
+        return 1
+    if mp.startswith("/Volumes/EFI"):
+        try:
+            os.rmdir(mp)
+        except OSError:
+            pass
+    print("Unmounted %s." % ident)
+    return 0
+
+
+def main(argv):
+    args = argv[1:]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    cmd, rest = args[0], args[1:]
+    if cmd == "list" and not rest:
+        return cmd_list()
+    if cmd == "mount":
+        flags = [a for a in rest if a.startswith("-")]
+        names = [a for a in rest if not a.startswith("-")]
+        if len(names) != 1 or any(f not in ("--ro", "-y") for f in flags):
+            print("Usage: efimount mount diskNsM [--ro] [-y]")
+            return 2
+        return cmd_mount(names[0], "--ro" in flags, "-y" in flags)
+    if cmd == "unmount" and len(rest) == 1:
+        return cmd_unmount(rest[0])
+    print("Usage: efimount list | mount diskNsM [--ro] [-y] | unmount diskNsM")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
