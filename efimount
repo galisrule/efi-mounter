@@ -21,6 +21,7 @@ import plistlib
 import re
 import subprocess
 import sys
+import time
 
 DISKUTIL = "/usr/sbin/diskutil"
 MOUNT = "/sbin/mount"
@@ -180,7 +181,18 @@ def cmd_unmount(ident):
         print("%s is not mounted." % ident)
         return 0
     need_root()
-    code, out, err = run([UMOUNT, mp])
+    # First choice is diskutil's own (non-forced) unmount: it waits out brief
+    # holds such as Spotlight looking at a freshly mounted volume, where the
+    # bare umount gives up at once with "Resource busy". Up to three tries,
+    # two seconds apart, then the plain umount as a last resort. Never forced.
+    code, out, err = 1, b"", b""
+    for attempt in range(3):
+        code, out, err = run([DISKUTIL, "unmount", ident])
+        if code == 0:
+            break
+        time.sleep(2)
+    if code != 0:
+        code, out, err = run([UMOUNT, mp])
     if code != 0:
         sys.stderr.write((err or out).decode(errors="replace"))
         print("Could not unmount %s (it may be in use). Nothing was forced." % mp)
